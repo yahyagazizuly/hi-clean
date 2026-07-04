@@ -5,6 +5,7 @@ import {
   type FormEvent,
   type ReactNode,
   type UIEvent,
+  type WheelEvent,
   useEffect,
   useMemo,
   useRef,
@@ -1425,9 +1426,7 @@ function AgreementDialog({
 
       scrollArea.scrollTop = 0;
 
-      if (scrollArea.scrollHeight <= scrollArea.clientHeight + 8) {
-        setHasScrolledToEnd(true);
-      }
+      updateAgreementScrollState(scrollArea, setHasScrolledToEnd);
     });
 
     return () => {
@@ -1437,11 +1436,23 @@ function AgreementDialog({
   }, []);
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
-    const target = event.currentTarget;
-    const isAtEnd = target.scrollTop + target.clientHeight >= target.scrollHeight - 8;
+    updateAgreementScrollState(event.currentTarget, setHasScrolledToEnd);
+  };
 
-    if (isAtEnd) {
-      setHasScrolledToEnd(true);
+  const handleDialogWheel = (event: WheelEvent<HTMLDivElement>) => {
+    const scrollArea = scrollAreaRef.current;
+
+    if (!scrollArea || event.deltaY === 0) {
+      return;
+    }
+
+    const previousScrollTop = scrollArea.scrollTop;
+    scrollArea.scrollTop += event.deltaY;
+
+    if (scrollArea.scrollTop !== previousScrollTop) {
+      event.preventDefault();
+      event.stopPropagation();
+      updateAgreementScrollState(scrollArea, setHasScrolledToEnd);
     }
   };
 
@@ -1454,11 +1465,20 @@ function AgreementDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#151a17]/72 p-3 text-[#151a17] backdrop-blur-sm sm:p-6">
+    <div
+      data-lenis-prevent
+      data-lenis-prevent-touch
+      data-lenis-prevent-wheel
+      className="fixed inset-0 z-50 grid place-items-center bg-[#151a17]/72 p-3 text-[#151a17] backdrop-blur-sm sm:p-6"
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="service-agreement-title"
+        data-lenis-prevent
+        data-lenis-prevent-touch
+        data-lenis-prevent-wheel
+        onWheel={handleDialogWheel}
         className="grid max-h-[92vh] w-full max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-lg bg-white shadow-[0_26px_100px_rgba(0,0,0,0.42)]"
       >
         <div className="grid grid-cols-[minmax(0,1fr)_2.5rem] gap-3 border-b border-[#151a17]/10 p-4 sm:p-5">
@@ -1487,9 +1507,13 @@ function AgreementDialog({
         </div>
 
         <div
+          id="service-agreement-scroll"
           ref={scrollAreaRef}
+          data-lenis-prevent
+          data-lenis-prevent-touch
+          data-lenis-prevent-wheel
           onScroll={handleScroll}
-          className="min-h-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6"
+          className="min-h-0 touch-pan-y overflow-y-auto overscroll-contain px-4 py-5 [-webkit-overflow-scrolling:touch] sm:px-6"
         >
           <div className="space-y-5">
             <div className="rounded-md border border-[#151a17]/10 bg-[#f7f8f4] p-3 text-sm font-semibold leading-6 text-[#151a17]/66">
@@ -1603,6 +1627,18 @@ function AgreementFieldList({
       ))}
     </dl>
   );
+}
+
+function updateAgreementScrollState(
+  scrollArea: HTMLDivElement,
+  setHasScrolledToEnd: (value: boolean) => void
+) {
+  const isAtEnd =
+    scrollArea.scrollTop + scrollArea.clientHeight >= scrollArea.scrollHeight - 8;
+
+  if (isAtEnd) {
+    setHasScrolledToEnd(true);
+  }
 }
 
 function AgreementSectionView({

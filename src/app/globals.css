@@ -56,6 +56,27 @@ body {
   display: none;
 }
 
+#service-agreement-scroll {
+  scrollbar-color: #d0a850 rgba(21, 26, 23, 0.08);
+  scrollbar-width: thin;
+}
+
+#service-agreement-scroll::-webkit-scrollbar {
+  display: block;
+  width: 10px;
+}
+
+#service-agreement-scroll::-webkit-scrollbar-track {
+  background: rgba(21, 26, 23, 0.08);
+  border-radius: 999px;
+}
+
+#service-agreement-scroll::-webkit-scrollbar-thumb {
+  background: #d0a850;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+}
+
 .perspective-container,
 .perspective-section {
   perspective: 1000px;
