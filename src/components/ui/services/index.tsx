@@ -4,6 +4,7 @@ import Image from "next/image";
 import {
   type FormEvent,
   type ReactNode,
+  type UIEvent,
   useEffect,
   useMemo,
   useRef,
@@ -18,6 +19,7 @@ import type {
   PriceService,
   ServicesPageUi,
 } from "@/i18n/content";
+import type { ServiceAgreementContent } from "@/i18n/service-agreement";
 
 type CleaningDuration = PriceData["cleaningDurations"][number];
 type PaymentMethod = PriceData["paymentMethods"][number];
@@ -155,7 +157,7 @@ const hiddenServiceMenuIds = new Set([
 
 export default function ServicesPageInject() {
   const servicesPage = useSiteContent().servicesPage;
-  const { priceData, ui } = servicesPage;
+  const { priceData, ui, agreement } = servicesPage;
   const {
     services,
     additionalServices,
@@ -173,6 +175,7 @@ export default function ServicesPageInject() {
   const [isSent, setIsSent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [isAgreementModalOpen, setIsAgreementModalOpen] = useState(false);
   const [isMobileEstimateOpen, setIsMobileEstimateOpen] = useState(false);
   const [isLocationEstimateVisible, setIsLocationEstimateVisible] =
     useState(false);
@@ -344,6 +347,28 @@ export default function ServicesPageInject() {
     setSubmitError("");
   };
 
+  const openAgreementModal = () => {
+    setIsAgreementModalOpen(true);
+    setSubmitError("");
+  };
+
+  const closeAgreementModal = () => {
+    setIsAgreementModalOpen(false);
+  };
+
+  const acceptAgreement = () => {
+    updateField("approval", true);
+    setFieldErrors((current) => {
+      if (!current.approval) return current;
+
+      const next = { ...current };
+      delete next.approval;
+
+      return next;
+    });
+    setIsAgreementModalOpen(false);
+  };
+
   const goToStep = (step: number) => {
     setActiveStep(step);
     setIsMobileEstimateOpen(false);
@@ -379,19 +404,33 @@ export default function ServicesPageInject() {
 
     const invalidStep = ui.wizardSteps.findIndex((_, index) =>
       hasValidationErrors(
-        getStepErrors(index, formData, selectedOption, ui.validation)
+        getStepErrors(index, formData, selectedOption, ui.validation, {
+          includeApproval: false,
+        })
       )
     );
 
     if (invalidStep >= 0) {
       setFieldErrors(
-        getStepErrors(invalidStep, formData, selectedOption, ui.validation)
+        getStepErrors(invalidStep, formData, selectedOption, ui.validation, {
+          includeApproval: false,
+        })
       );
       setActiveStep(invalidStep);
       setIsMobileEstimateOpen(false);
       setIsLocationEstimateVisible(false);
       requestErrorFocus();
       setSubmitError("");
+      return;
+    }
+
+    if (!formData.approval) {
+      setFieldErrors({ approval: ui.validation.approvalRequired });
+      setActiveStep(ui.wizardSteps.length - 1);
+      setIsMobileEstimateOpen(false);
+      setIsLocationEstimateVisible(false);
+      setSubmitError("");
+      openAgreementModal();
       return;
     }
 
@@ -430,6 +469,8 @@ export default function ServicesPageInject() {
           addOns: selectedAddOns.map((item) => item.label),
           note: formData.note.trim(),
           priceLines: priceSummary.lines,
+          agreementAccepted: formData.approval,
+          agreementVersion: agreement.version,
         }),
       });
       const result = (await response.json().catch(() => ({}))) as {
@@ -523,6 +564,7 @@ export default function ServicesPageInject() {
                     selectedAddOns={selectedAddOns}
                     priceSummary={priceSummary}
                     updateField={updateField}
+                    onOpenAgreement={openAgreementModal}
                   />
                 ) : null}
 
@@ -631,6 +673,15 @@ export default function ServicesPageInject() {
         selectedService={selectedService}
         isVisible={showMobilePriceDock}
       />
+      {isAgreementModalOpen ? (
+        <AgreementDialog
+          agreement={agreement}
+          copy={ui.agreement}
+          isAccepted={formData.approval}
+          onAccept={acceptAgreement}
+          onClose={closeAgreementModal}
+        />
+      ) : null}
     </main>
   );
 }
@@ -1165,6 +1216,7 @@ function ContactStep({
   selectedAddOns,
   priceSummary,
   updateField,
+  onOpenAgreement,
 }: {
   formData: WizardFormData;
   fieldErrors: FieldErrors;
@@ -1176,6 +1228,7 @@ function ContactStep({
   selectedAddOns: { id: string; label: string }[];
   priceSummary: PriceSummary;
   updateField: UpdateField;
+  onOpenAgreement: () => void;
 }) {
   const firstNameError = fieldErrors.firstName;
   const lastNameError = fieldErrors.lastName;
@@ -1295,25 +1348,320 @@ function ContactStep({
         </dl>
       </div>
 
-      <label
-        className={`flex gap-3 rounded-md border bg-white/70 p-3 text-sm font-semibold leading-6 text-[#151a17]/64 ${
+      <div
+        id="approval"
+        tabIndex={-1}
+        aria-invalid={Boolean(approvalError)}
+        aria-describedby={getErrorId("approval", approvalError)}
+        className={`rounded-md border bg-white/70 p-3 outline-none transition focus:ring-4 focus:ring-accent/12 ${
           approvalError ? "border-accent bg-accent/5" : "border-[#151a17]/10"
         }`}
       >
-        <input
-          id="approval"
-          type="checkbox"
-          required
-          checked={formData.approval}
-          onChange={(event) => updateField("approval", event.target.checked)}
-          aria-invalid={Boolean(approvalError)}
-          aria-describedby={getErrorId("approval", approvalError)}
-          className="mt-1 h-4 w-4 rounded border-[#151a17]/30 accent-accent"
-        />
-        <span>{ui.steps.contact.approval}</span>
-      </label>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <div className="min-w-0">
+            <p className="text-sm font-black text-[#151a17]">
+              {ui.agreement.cardTitle}
+            </p>
+            <p className="mt-1 text-xs font-semibold leading-5 text-[#151a17]/58">
+              {ui.agreement.cardText}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenAgreement}
+            className={`h-11 min-w-0 rounded-md px-3 text-sm font-black transition ${
+              formData.approval
+                ? "border border-[#d0a850]/70 bg-[#d0a850]/22 text-[#70550f] hover:border-[#70550f]"
+                : "bg-[#151a17] text-[#f7f8f4] hover:bg-accent"
+            }`}
+          >
+            {formData.approval
+              ? ui.agreement.acceptedLabel
+              : ui.agreement.openButton}
+          </button>
+        </div>
+        <div
+          className={`mt-3 rounded-md border px-3 py-2 text-sm font-semibold leading-6 ${
+            formData.approval
+              ? "border-[#d0a850]/55 bg-[#d0a850]/18 text-[#70550f]"
+              : "border-[#151a17]/10 bg-white/60 text-[#151a17]/58"
+          }`}
+        >
+          {ui.steps.contact.approval}
+        </div>
+      </div>
       <FieldError id="approval-error" message={approvalError} />
     </StepShell>
+  );
+}
+
+function AgreementDialog({
+  agreement,
+  copy,
+  isAccepted,
+  onAccept,
+  onClose,
+}: {
+  agreement: ServiceAgreementContent;
+  copy: ServicesPageUi["agreement"];
+  isAccepted: boolean;
+  onAccept: () => void;
+  onClose: () => void;
+}) {
+  const [hasScrolledToEnd, setHasScrolledToEnd] = useState(isAccepted);
+  const [isChecked, setIsChecked] = useState(isAccepted);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const frameId = window.requestAnimationFrame(() => {
+      const scrollArea = scrollAreaRef.current;
+
+      if (!scrollArea) {
+        return;
+      }
+
+      scrollArea.scrollTop = 0;
+
+      if (scrollArea.scrollHeight <= scrollArea.clientHeight + 8) {
+        setHasScrolledToEnd(true);
+      }
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  const handleScroll = (event: UIEvent<HTMLDivElement>) => {
+    const target = event.currentTarget;
+    const isAtEnd = target.scrollTop + target.clientHeight >= target.scrollHeight - 8;
+
+    if (isAtEnd) {
+      setHasScrolledToEnd(true);
+    }
+  };
+
+  const handleAccept = () => {
+    if (!isChecked) {
+      return;
+    }
+
+    onAccept();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-[#151a17]/72 p-3 text-[#151a17] backdrop-blur-sm sm:p-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="service-agreement-title"
+        className="grid max-h-[92vh] w-full max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-lg bg-white shadow-[0_26px_100px_rgba(0,0,0,0.42)]"
+      >
+        <div className="grid grid-cols-[minmax(0,1fr)_2.5rem] gap-3 border-b border-[#151a17]/10 p-4 sm:p-5">
+          <div className="min-w-0">
+            <p className="text-xs font-black uppercase tracking-[0.12em] text-accent">
+              {copy.modalEyebrow}
+            </p>
+            <h2
+              id="service-agreement-title"
+              className="mt-1 break-words text-2xl font-black leading-tight text-[#151a17] sm:text-3xl"
+            >
+              {agreement.title}
+            </h2>
+            <p className="mt-1 text-sm font-semibold leading-6 text-[#151a17]/58">
+              {agreement.subtitle}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={copy.closeLabel}
+            className="grid h-10 w-10 place-items-center rounded-md border border-[#151a17]/10 bg-white text-lg font-black text-[#151a17] transition hover:border-accent hover:text-accent"
+          >
+            x
+          </button>
+        </div>
+
+        <div
+          ref={scrollAreaRef}
+          onScroll={handleScroll}
+          className="min-h-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6"
+        >
+          <div className="space-y-5">
+            <div className="rounded-md border border-[#151a17]/10 bg-[#f7f8f4] p-3 text-sm font-semibold leading-6 text-[#151a17]/66">
+              {copy.scrollHint}
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-2">
+              {agreement.parties.map((party) => (
+                <section
+                  key={party.title}
+                  className="rounded-md border border-[#151a17]/10 p-3"
+                >
+                  <h3 className="text-sm font-black uppercase tracking-[0.08em] text-accent">
+                    {party.title}
+                  </h3>
+                  <AgreementFieldList fields={party.fields} />
+                </section>
+              ))}
+            </div>
+
+            <p className="text-sm font-semibold leading-7 text-[#151a17]/70">
+              {agreement.intro}
+            </p>
+
+            {agreement.sections.map((section) => (
+              <AgreementSectionView key={section.title} section={section} />
+            ))}
+
+            <div className="grid gap-3 md:grid-cols-2">
+              {agreement.signatures.map((signature) => (
+                <section
+                  key={signature.title}
+                  className="rounded-md border border-[#151a17]/10 p-3"
+                >
+                  <h3 className="text-sm font-black uppercase tracking-[0.08em] text-accent">
+                    {signature.title}
+                  </h3>
+                  <AgreementFieldList fields={signature.fields} />
+                </section>
+              ))}
+            </div>
+
+            <p className="rounded-md border border-[#d0a850]/45 bg-[#d0a850]/16 p-3 text-sm font-black leading-6 text-[#70550f]">
+              {agreement.finalNote}
+            </p>
+          </div>
+        </div>
+
+        <div className="border-t border-[#151a17]/10 bg-[#f7f8f4] p-4 sm:p-5">
+          <label
+            className={`flex gap-3 rounded-md border bg-white p-3 text-sm font-semibold leading-6 transition ${
+              hasScrolledToEnd
+                ? "border-[#151a17]/12 text-[#151a17]"
+                : "border-[#151a17]/8 text-[#151a17]/42"
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={isChecked}
+              disabled={!hasScrolledToEnd}
+              onChange={(event) => setIsChecked(event.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0 rounded border-[#151a17]/30 accent-accent disabled:cursor-not-allowed"
+            />
+            <span>
+              {hasScrolledToEnd ? copy.checkboxLabel : copy.checkboxLocked}
+            </span>
+          </label>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-11 min-w-0 rounded-md border border-[#151a17]/14 bg-white px-3 text-sm font-black text-[#151a17] transition hover:border-[#151a17]"
+            >
+              {copy.cancelButton}
+            </button>
+            <button
+              type="button"
+              onClick={handleAccept}
+              disabled={!isChecked}
+              className="h-11 min-w-0 rounded-md bg-accent px-3 text-sm font-black text-white transition hover:bg-[#d94d26] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {copy.acceptButton}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AgreementFieldList({
+  fields,
+}: {
+  fields: ServiceAgreementContent["parties"][number]["fields"];
+}) {
+  return (
+    <dl className="mt-3 grid gap-2">
+      {fields.map((field) => (
+        <div
+          key={`${field.label}-${field.value}`}
+          className="grid gap-1 border-b border-[#151a17]/8 pb-2 last:border-b-0 last:pb-0"
+        >
+          <dt className="text-xs font-bold leading-5 text-[#151a17]/48">
+            {field.label}
+          </dt>
+          <dd className="break-words text-sm font-black leading-5 text-[#151a17]">
+            {field.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function AgreementSectionView({
+  section,
+}: {
+  section: ServiceAgreementContent["sections"][number];
+}) {
+  return (
+    <section className="rounded-md border border-[#151a17]/10 p-3 sm:p-4">
+      <h3 className="text-base font-black leading-tight text-[#151a17]">
+        {section.title}
+      </h3>
+
+      {section.paragraphs?.length ? (
+        <div className="mt-3 space-y-3">
+          {section.paragraphs.map((paragraph) => (
+            <p
+              key={paragraph}
+              className="text-sm font-semibold leading-7 text-[#151a17]/68"
+            >
+              {paragraph}
+            </p>
+          ))}
+        </div>
+      ) : null}
+
+      {section.options?.length ? (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {section.options.map((option) => (
+            <li
+              key={option}
+              className="rounded-md border border-[#151a17]/10 bg-[#f7f8f4] px-3 py-2 text-sm font-bold leading-5 text-[#151a17]/68"
+            >
+              {option}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {section.fields?.length ? (
+        <div className="mt-3 rounded-md bg-[#f7f8f4] p-3">
+          <AgreementFieldList fields={section.fields} />
+        </div>
+      ) : null}
+
+      {section.bullets?.length ? (
+        <ul className="mt-3 space-y-2">
+          {section.bullets.map((bullet) => (
+            <li
+              key={bullet}
+              className="flex gap-2 text-sm font-semibold leading-6 text-[#151a17]/68"
+            >
+              <span className="mt-2.5 block h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+              <span>{bullet}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   );
 }
 
@@ -1819,7 +2167,8 @@ function getStepErrors(
   step: number,
   formData: WizardFormData,
   selectedOption: PriceOption,
-  validation: ServicesPageUi["validation"]
+  validation: ServicesPageUi["validation"],
+  options: { includeApproval?: boolean } = {}
 ) {
   const errors: FieldErrors = {};
 
@@ -1916,7 +2265,7 @@ function getStepErrors(
       errors.address = validation.addressDetailed;
     }
 
-    if (!formData.approval) {
+    if (options.includeApproval !== false && !formData.approval) {
       errors.approval = validation.approvalRequired;
     }
 

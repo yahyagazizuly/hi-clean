@@ -1,5 +1,9 @@
 import { HOME_IMAGES, PROJECTS_IMAGES, SERVICES_IMAGES } from "@/constants/images";
 import type { Locale } from "./routing";
+import {
+  serviceAgreements,
+  type ServiceAgreementContent,
+} from "./service-agreement";
 
 export type PriceOption = {
   id: string;
@@ -109,6 +113,19 @@ export type ServicesPageUi = {
     sending: string;
     sendRequest: string;
   };
+  agreement: {
+    cardTitle: string;
+    cardText: string;
+    openButton: string;
+    acceptedLabel: string;
+    modalEyebrow: string;
+    scrollHint: string;
+    checkboxLocked: string;
+    checkboxLabel: string;
+    cancelButton: string;
+    acceptButton: string;
+    closeLabel: string;
+  };
   feedback: {
     fixFields: string;
     success: string;
@@ -182,6 +199,7 @@ type SiteContent = {
   servicesPage: {
     ui: ServicesPageUi;
     priceData: PriceData;
+    agreement: ServiceAgreementContent;
   };
 };
 
@@ -981,7 +999,7 @@ const servicesUi: Record<Locale, ServicesPageUi> = {
         surnamePlaceholder: "Soyad",
         addressPlaceholder: "Örnek: Moda Mah Caferağa Sok No 12 Daire 4",
         addressHint: "Örnek: Moda Mah Caferağa Sok No 12 Daire 4. Virgül kullanmak zorunlu değildir.",
-        approval: "Bu temizlik talebi hakkında benimle iletişime geçilmesini onaylıyorum.",
+        approval: "Hizmet sözleşmesini okudum ve kabul ediyorum.",
       },
     },
     buttons: {
@@ -989,6 +1007,20 @@ const servicesUi: Record<Locale, ServicesPageUi> = {
       continue: "Devam",
       sending: "Gönderiliyor...",
       sendRequest: "Talep gönder",
+    },
+    agreement: {
+      cardTitle: "Hizmet sözleşmesi",
+      cardText:
+        "Talebi göndermeden önce HI-Clean hizmet sözleşmesini sonuna kadar okuyup onaylamanız gerekir.",
+      openButton: "Sözleşmeyi oku",
+      acceptedLabel: "Sözleşme onaylandı",
+      modalEyebrow: "Zorunlu onay",
+      scrollHint: "Onay kutusu, sözleşmeyi sonuna kadar kaydırdıktan sonra açılır.",
+      checkboxLocked: "Önce sözleşmenin sonuna kadar kaydırın.",
+      checkboxLabel: "Hizmet sözleşmesini okudum, anladım ve kabul ediyorum.",
+      cancelButton: "Kapat",
+      acceptButton: "Onayla ve devam et",
+      closeLabel: "Sözleşme penceresini kapat",
     },
     feedback: {
       fixFields: "Devam etmek için bu alanları düzeltin:",
@@ -1017,7 +1049,7 @@ const servicesUi: Record<Locale, ServicesPageUi> = {
       phoneInvalid: "Geçerli bir telefon numarası girin.",
       emailInvalid: "Geçerli bir e-posta adresi girin.",
       addressDetailed: "Mahalle, sokak ve bina detaylarını girin. Virgül isteğe bağlıdır.",
-      approvalRequired: "İletişim iznini onaylayın.",
+      approvalRequired: "Hizmet sözleşmesini okuyup onaylayın.",
     },
     summary: {
       service: "Hizmet",
@@ -1106,7 +1138,7 @@ const servicesUi: Record<Locale, ServicesPageUi> = {
         surnamePlaceholder: "Фамилия",
         addressPlaceholder: "Пример: Moda Mah Caferaga Sok No 12 Daire 4",
         addressHint: "Пример: Moda Mah Caferaga Sok No 12 Daire 4. Запятые необязательны.",
-        approval: "Я согласен, чтобы со мной связались по этой заявке на уборку.",
+        approval: "Я прочитал(а) и принимаю договор на оказание услуг.",
       },
     },
     buttons: {
@@ -1114,6 +1146,20 @@ const servicesUi: Record<Locale, ServicesPageUi> = {
       continue: "Далее",
       sending: "Отправляем...",
       sendRequest: "Отправить заявку",
+    },
+    agreement: {
+      cardTitle: "Договор на оказание услуг",
+      cardText:
+        "Перед отправкой заявки нужно прочитать договор HI-Clean до конца и подтвердить согласие.",
+      openButton: "Прочитать договор",
+      acceptedLabel: "Договор подтвержден",
+      modalEyebrow: "Обязательное согласие",
+      scrollHint: "Чекбокс станет доступен только после прокрутки договора до конца.",
+      checkboxLocked: "Сначала прокрутите договор до конца.",
+      checkboxLabel: "Я прочитал(а), понял(а) и принимаю договор на оказание услуг.",
+      cancelButton: "Закрыть",
+      acceptButton: "Подтвердить и продолжить",
+      closeLabel: "Закрыть окно договора",
     },
     feedback: {
       fixFields: "Исправьте эти поля, чтобы продолжить:",
@@ -1142,7 +1188,7 @@ const servicesUi: Record<Locale, ServicesPageUi> = {
       phoneInvalid: "Введите корректный номер телефона.",
       emailInvalid: "Введите корректный адрес эл. почты.",
       addressDetailed: "Введите район, улицу и детали здания. Запятые необязательны.",
-      approvalRequired: "Подтвердите разрешение на связь.",
+      approvalRequired: "Прочитайте и примите договор на оказание услуг.",
     },
     summary: {
       service: "Услуга",
@@ -1231,7 +1277,7 @@ const servicesUi: Record<Locale, ServicesPageUi> = {
         surnamePlaceholder: "Surname",
         addressPlaceholder: "Example: Moda Mah Caferaga Sok No 12 Daire 4",
         addressHint: "Example: Moda Mah Caferaga Sok No 12 Daire 4. Commas are optional.",
-        approval: "I approve being contacted about this cleaning request.",
+        approval: "I have read and accept the service agreement.",
       },
     },
     buttons: {
@@ -1239,6 +1285,20 @@ const servicesUi: Record<Locale, ServicesPageUi> = {
       continue: "Continue",
       sending: "Sending...",
       sendRequest: "Send request",
+    },
+    agreement: {
+      cardTitle: "Service agreement",
+      cardText:
+        "Before sending the request, you need to read the HI-Clean service agreement to the end and confirm acceptance.",
+      openButton: "Read agreement",
+      acceptedLabel: "Agreement accepted",
+      modalEyebrow: "Required acceptance",
+      scrollHint: "The checkbox unlocks after you scroll the agreement to the end.",
+      checkboxLocked: "Scroll to the end of the agreement first.",
+      checkboxLabel: "I have read, understood, and accept the service agreement.",
+      cancelButton: "Close",
+      acceptButton: "Accept and continue",
+      closeLabel: "Close agreement dialog",
     },
     feedback: {
       fixFields: "Fix these fields to continue:",
@@ -1267,7 +1327,7 @@ const servicesUi: Record<Locale, ServicesPageUi> = {
       phoneInvalid: "Enter a valid phone number.",
       emailInvalid: "Enter a valid email address.",
       addressDetailed: "Enter neighborhood, street and building details. Commas are optional.",
-      approvalRequired: "Approve contact permission.",
+      approvalRequired: "Read and accept the service agreement.",
     },
     summary: {
       service: "Service",
@@ -1542,6 +1602,7 @@ export const content = {
     servicesPage: {
       ui: servicesUi.tr,
       priceData: priceData.tr,
+      agreement: serviceAgreements.tr,
     },
   },
   ru: {
@@ -1784,6 +1845,7 @@ export const content = {
     servicesPage: {
       ui: servicesUi.ru,
       priceData: priceData.ru,
+      agreement: serviceAgreements.ru,
     },
   },
   en: {
@@ -2026,6 +2088,7 @@ export const content = {
     servicesPage: {
       ui: servicesUi.en,
       priceData: priceData.en,
+      agreement: serviceAgreements.en,
     },
   },
 } satisfies Record<Locale, SiteContent>;

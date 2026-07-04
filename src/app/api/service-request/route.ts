@@ -25,6 +25,8 @@ type ServiceRequestPayload = {
   addOns: string[];
   note: string;
   priceLines: { label: string; value: string }[];
+  agreementAccepted: boolean;
+  agreementVersion: string;
 };
 
 type TelegramResponse = {
@@ -114,6 +116,9 @@ function validatePayload(payload: ServiceRequestPayload) {
   if (!hasText(payload.contact?.lastName)) return "Last name is required.";
   if (!hasText(payload.contact?.phone)) return "Phone is required.";
   if (!hasText(payload.contact?.address)) return "Address is required.";
+  if (payload.agreementAccepted !== true) {
+    return "Service agreement acceptance is required.";
+  }
 
   return null;
 }
@@ -160,6 +165,7 @@ Estimate: ${clean(payload.estimate)}
 Speed: ${clean(payload.speed)}
 Payment: ${clean(payload.payment)}
 Frequency: ${clean(payload.frequency)}
+Agreement: accepted (${clean(payload.agreementVersion, "unknown version")})
 
 Location and time
 Location: ${clean(payload.location)}
