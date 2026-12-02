@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/", "destination": "https://hi-clean-tr.vercel.app/tr", "permanent": false },
+    { "source": "/contact", "destination": "https://hi-clean-tr.vercel.app/tr/contact", "permanent": false },
+    { "source": "/services", "destination": "https://hi-clean-tr.vercel.app/tr/services", "permanent": false },
+    { "source": "/:locale(tr|ru|en)", "destination": "https://hi-clean-tr.vercel.app/:locale", "permanent": false },
+    { "source": "/:locale(tr|ru|en)/contact", "destination": "https://hi-clean-tr.vercel.app/:locale/contact", "permanent": false },
+    { "source": "/:locale(tr|ru|en)/services", "destination": "https://hi-clean-tr.vercel.app/:locale/services", "permanent": false },
+    { "source": "/:path*", "destination": "https://hi-clean-tr.vercel.app/tr", "permanent": false }
+  ]
+}
